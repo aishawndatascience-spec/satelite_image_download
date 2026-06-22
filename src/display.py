@@ -7,10 +7,7 @@ from PIL import Image
 
 
 def show_images(output_dir: Path) -> None:
-    """Open a matplotlib window with all downloaded RGB composites."""
-    scene_dirs = sorted(
-        d for d in output_dir.iterdir() if d.is_dir()
-    )
+    scene_dirs = sorted(d for d in output_dir.iterdir() if d.is_dir())
     rgb_paths = [d / "rgb.png" for d in scene_dirs if (d / "rgb.png").exists()]
 
     if not rgb_paths:
@@ -18,14 +15,18 @@ def show_images(output_dir: Path) -> None:
         return
 
     n = len(rgb_paths)
-    fig, axes = plt.subplots(1, n, figsize=(5 * n, 5))
-    if n == 1:
-        axes = [axes]
+    cols = min(n, 4)
+    rows = (n + cols - 1) // cols
+    fig, axes = plt.subplots(rows, cols, figsize=(5 * cols, 5 * rows))
+    axes_flat = axes.flatten() if n > 1 else [axes]
 
-    for ax, p in zip(axes, rgb_paths):
+    for ax, p in zip(axes_flat, rgb_paths):
         img = Image.open(p)
         ax.imshow(img)
-        ax.set_title(p.parent.name, fontsize=9)
+        ax.set_title(p.parent.name, fontsize=8)
+        ax.axis("off")
+
+    for ax in axes_flat[n:]:
         ax.axis("off")
 
     fig.suptitle(
@@ -33,4 +34,7 @@ def show_images(output_dir: Path) -> None:
         fontsize=11,
     )
     plt.tight_layout()
+    summary_path = output_dir / "_summary.png"
+    fig.savefig(summary_path, dpi=150, bbox_inches="tight")
+    print(f"  Summary saved: {summary_path}")
     plt.show()

@@ -7,7 +7,7 @@ import numpy as np
 import rasterio
 from PIL import Image
 
-BANDS = ("B04", "B03", "B02")  # Red, Green, Blue
+BANDS = ("red", "green", "blue")
 
 
 def _read_band(href: str) -> tuple[np.ndarray, dict[str, Any]]:
@@ -24,20 +24,30 @@ def _save_band_geotiff(data: np.ndarray, profile: dict[str, Any], path: Path) ->
         dst.write(data, 1)
 
 
+MAX_PX = 2000
+
+
 def _composite_rgb(bands: dict[str, np.ndarray]) -> np.ndarray:
-    """Stack B04, B03, B02 into an 8-bit PNG-ready RGB array."""
-    rgb = np.stack([bands["B04"], bands["B03"], bands["B02"]], axis=-1)
+    """Stack red, green, blue into an 8-bit PNG-ready RGB array."""
+    rgb = np.stack([bands["red"], bands["green"], bands["blue"]], axis=-1)
     rgb = np.clip(rgb / 3000.0, 0, 1)
     return (rgb * 255).astype(np.uint8)
+
+
+def _downsample(img: np.ndarray, max_px: int = MAX_PX) -> np.ndarray:
+    h, w = img.shape[:2]
+    if max(h, w) <= max_px:
+        return img
+    scale = max_px / max(h, w)
+    new_w = int(w * scale)
+    new_h = int(h * scale)
+    pil = Image.fromarray(img).resize((new_w, new_h), Image.LANCZOS)
+    return np.asarray(pil)
 
 
 def download_scene(
     scene: Any, output_dir: Path, save_bands: bool = False
 ) -> Path | None:
-    """Download RGB bands for one scene and save the composite PNG.
-
-    Returns the path to the saved PNG, or None on failure.
-    """
     scene_dir = output_dir / scene.id
     scene_dir.mkdir(parents=True, exist_ok=True)
 
@@ -65,9 +75,10 @@ def download_scene(
         return None
 
     rgb = _composite_rgb(bands_data)
+    rgb = _downsample(rgb)
     png_path = scene_dir / "rgb.png"
     Image.fromarray(rgb).save(png_path)
-    print(f"  [ok]   {scene.id} → {png_path}")
+    print(f"  [ok]   {scene.id} → {png_path} ({rgb.shape[1]}x{rgb.shape[0]})")
     return png_path
 
 

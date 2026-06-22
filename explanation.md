@@ -61,17 +61,22 @@ Queries the STAC API:
 ### `src/download.py` — Band download + RGB composite
 
 **Bands used (10 m resolution):**
-- `B04` — Red
-- `B03` — Green
-- `B02` — Blue
+- `red` — Band B04 (Red)
+- `green` — Band B03 (Green)
+- `blue` — Band B02 (Blue)
+
+Asset keys from Earth Search use `red`, `green`, `blue` (not `B04`, `B03`, `B02`).
 
 **Process per scene:**
 1. Open each band's COG URL with `rasterio` (reads directly from AWS S3)
 2. Read as `float32` numpy array
 3. Scale: `clip(value / 3000, 0, 1)` then `uint8`
-4. Stack into RGB array and save as `output/<scene-id>/rgb.png`
+4. Stack into RGB array and **downsample** to max 2000 px on the longest side
+5. Save as `output/<scene-id>/rgb.png`
 
 The divisor 3000 maps the reflectance range (0.0–0.3) to the full 8-bit range, which gives good visual contrast for most land surfaces.
+
+Downsampling prevents 10000×10000 px full-tile images from consuming excessive disk space.
 
 ### `src/display.py` — Visualisation
 
