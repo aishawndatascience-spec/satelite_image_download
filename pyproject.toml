@@ -1,0 +1,13 @@
+[project]
+name = "satellite-imagery-downloader"
+version = "0.1.0"
+description = "Download Sentinel-2 RGB satellite imagery for a given location, radius, and time range."
+requires-python = ">=3.10"
+dependencies = [
+    "pystac-client>=0.8.0",
+    "rasterio>=1.3.0",
+    "numpy>=1.24.0",
+    "matplotlib>=3.7.0",
+    "Pillow>=10.0.0",
+    "requests>=2.31.0",
+]
